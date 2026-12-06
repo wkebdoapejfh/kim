@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080c18">
+<meta name="description" content="한국어 단어 퀴즈 · 50문항 (객관식 25 · 단답형 25) · 실시간 랭킹">
+<title>한국어 단어 퀴즈 · 50문항</title>
+<style>
+  :root{
+    --bg:#080c18;
+    --card:rgba(255,255,255,.055);
+    --card-brd:rgba(255,255,255,.11);
+    --txt:#eef2ff;
+    --muted:#98a4c4;
+    --accent:#6d5efc;
+    --accent2:#22d3ee;
+    --ok:#34d399;
+    --bad:#fb7185;
+    --warn:#fbbf24;
+    --radius:22px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    color:var(--txt);
+    background:
+      radial-gradient(1000px 620px at 10% -12%, rgba(109,94,252,.34), transparent 62%),
+      radial-gradient(820px 520px at 102% -4%, rgba(34,211,238,.20), transparent 58%),
+      radial-gradient(760px 640px at 50% 118%, rgba(251,113,133,.15), transparent 62%),
+      linear-gradient(180deg,#0a0f20 0%, #070a14 62%, #06080f 100%);
+    min-height:100dvh;
+    -webkit-font-smoothing:antialiased;
+    letter-spacing:-.012em;
+    overflow-x:hidden;
+    color-scheme:dark;
+  }
+  @property --p{syntax:'<number>';inherits:false;initial-value:0}
+  [hidden]{display:none !important}
+  button{font-family:inherit}
+  .app{max-width:900px;margin:0 auto;padding:0 16px 56px;}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:30;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px 0 14px;
+    background:linear-gradient(180deg, rgba(8,12,24,.94) 0%, rgba(8,12,24,.72) 62%, rgba(8,12,24,0) 100%);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+  }
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .logo{
+    width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 10px 24px -10px rgba(109,94,252,.95), inset 0 1px 0 rgba(255,255,255,.4);
+    font-size:19px;font-weight:900;color:#080d1a;
+  }
+  .brand h1{font-size:15px;line-height:1.25;margin:0;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+  .brand p{margin:1px 0 0;font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .tabs{
+    display:flex;gap:4px;padding:4px;border-radius:999px;
+    background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);flex:none;
+  }
+  .tab{
+    border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:750;
+    padding:8px 14px;border-radius:999px;cursor:pointer;transition:.18s;white-space:nowrap;
+  }
+  .tab:hover{color:#cfd8f5}
+  .tab.active{background:linear-gradient(135deg,var(--accent),#8b7cff);color:#fff;box-shadow:0 8px 18px -10px rgba(109,94,252,.9)}
+
+  /* ---------- screens ---------- */
+  .screen{display:none;animation:rise .35s cubic-bezier(.2,.7,.3,1) both}
+  .screen.on{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,.078), rgba(255,255,255,.032));
+    border:1px solid var(--card-brd);
+    border-radius:26px;
+    padding:clamp(18px,4.2vw,30px);
+    box-shadow:0 28px 70px -38px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.07);
+  }
+
+  /* ---------- start ---------- */
+  .hero{padding-top:10px}
+  .kicker{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:12px;font-weight:800;color:#b9c4ea;
+    padding:6px 12px;border-radius:999px;
+    background:rgba(109,94,252,.16);border:1px solid rgba(109,94,252,.35);
+  }
+  .kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .hero h2{
+    font-size:clamp(28px,7vw,42px);line-height:1.14;margin:14px 0 8px;font-weight:900;letter-spacing:-.035em;
+    background:linear-gradient(120deg,#ffffff 10%,#c9c2ff 48%,#8ef0ff 96%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero .sub{color:#aab5d6;font-size:clamp(14px,3.6vw,16px);line-height:1.6;margin:0 0 22px;word-break:keep-all}
+  .specs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px}
+  .spec{
+    border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:13px 12px;
+    background:rgba(255,255,255,.035);text-align:center;
+  }
+  .spec b{display:block;font-size:clamp(18px,5vw,23px);font-weight:900;letter-spacing:-.03em}
+  .spec span{display:block;margin-top:3px;font-size:11.5px;color:var(--muted);font-weight:650}
+  .spec.mc b{color:#a99cff}
+  .spec.sa b{color:#67e8f9}
+  .spec.all b{color:#fcd34d}
+
+  .field{margin-bottom:18px}
+  .field > label{display:block;font-size:12.5px;font-weight:800;color:#b7c2e2;margin-bottom:8px;letter-spacing:.01em}
+  .input{
+    width:100%;padding:15px 16px;border-radius:15px;font-size:16px;font-weight:700;color:var(--txt);
+    background:rgba(6,10,22,.66);border:1.5px solid rgba(255,255,255,.14);
+    outline:none;transition:.18s;
+  }
+  .input::placeholder{color:#6d7899;font-weight:600}
+  .input:focus{border-color:rgba(109,94,252,.9);box-shadow:0 0 0 4px rgba(109,94,252,.18);background:rgba(6,10,22,.85)}
+  .hint{font-size:11.5px;color:#7e89a9;margin:7px 0 0;line-height:1.5;word-break:keep-all}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:0;cursor:pointer;font-weight:850;font-size:16px;color:#080d1a;
+    padding:16px 22px;border-radius:16px;width:100%;
+    background:linear-gradient(135deg,#8b7cff 0%, var(--accent) 45%, var(--accent2) 130%);
+    box-shadow:0 16px 34px -16px rgba(109,94,252,.95), inset 0 1px 0 rgba(255,255,255,.4);
+    transition:transform .16s, box-shadow .16s, filter .16s;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 22px 40px -18px rgba(109,94,252,1)}
+  .btn:active{transform:translateY(0) scale(.995)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:grayscale(.3)}
+  .btn.ghost{
+    background:rgba(255,255,255,.06);color:#dbe3ff;border:1px solid rgba(255,255,255,.14);
+    box-shadow:none;font-size:15px;
+  }
+  .btn.ghost:hover{background:rgba(255,255,255,.1);transform:none}
+  .btn.sm{padding:11px 16px;font-size:14px;border-radius:13px;width:auto}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap}
+  .btn-row .btn{flex:1 1 160px;width:auto}
+
+  .badge-src{
+    display:flex;align-items:center;gap:8px;margin-top:16px;
+    font-size:11.5px;color:#8e9abc;line-height:1.5;
+  }
+  .badge-src .pill{
+    flex:none;padding:4px 9px;border-radius:8px;font-weight:800;font-size:10.5px;letter-spacing:.02em;
+    background:rgba(251,191,36,.14);color:#fcd34d;border:1px solid rgba(251,191,36,.3);
+  }
+  .badge-src .pill.live{background:rgba(52,211,153,.14);color:#6ee7b7;border-color:rgba(52,211,153,.32)}
+
+  /* ---------- quiz ---------- */
+  .statusbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:7px 11px;border-radius:11px;font-size:12.5px;font-weight:800;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#cdd6f3;
+  }
+  .chip b{font-variant-numeric:tabular-nums;font-size:14px}
+  .chip.time b{color:#8ef0ff}
+  .chip.score b{color:#a99cff}
+  .chip.combo b{color:#fcd34d}
+  .chip .fire{font-size:13px}
+  .progress-wrap{display:flex;align-items:center;gap:11px;margin-bottom:18px}
+  .progress{flex:1;height:8px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden}
+  .progress > i{
+    display:block;height:100%;width:0%;border-radius:999px;
+    background:linear-gradient(90deg,#8b7cff,var(--accent2));
+    box-shadow:0 0 16px rgba(34,211,238,.6);
+    transition:width .35s cubic-bezier(.2,.7,.3,1);
+  }
+  .progress-num{font-size:12px;font-weight:800;color:#a9b4d6;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  .qcard{position:relative;overflow:hidden}
+  .qcard::before{
+    content:"";position:absolute;inset:-40% 40% 60% -30%;pointer-events:none;
+    background:radial-gradient(closest-side, rgba(109,94,252,.22), transparent);
+  }
+  .qtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;position:relative}
+  .type{
+    font-size:11px;font-weight:900;letter-spacing:.06em;padding:6px 11px;border-radius:8px;
+    text-transform:uppercase;
+  }
+  .type.mc{background:rgba(109,94,252,.2);color:#c4bbff;border:1px solid rgba(109,94,252,.45)}
+  .type.sa{background:rgba(34,211,238,.16);color:#7ee9fa;border:1px solid rgba(34,211,238,.4)}
+  .qno{font-size:11.5px;font-weight:800;color:#7d88a9;font-variant-numeric:tabular-nums}
+  .qdef{
+    position:relative;margin:0 0 8px;font-weight:750;
+    font-size:clamp(19px,4.6vw,25px);line-height:1.55;letter-spacing:-.022em;
+    word-break:keep-all;overflow-wrap:anywhere;
+  }
+  .qask{position:relative;margin:0 0 20px;font-size:12.5px;color:#8d98b8;font-weight:650;word-break:keep-all}
+
+  .opts{display:grid;gap:9px;position:relative}
+  .opt{
+    display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+    padding:14px 15px;border-radius:15px;cursor:pointer;
+    border:1.5px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);
+    color:inherit;font-size:clamp(15.5px,4vw,17.5px);font-weight:700;letter-spacing:-.015em;
+    transition:transform .14s, border-color .14s, background .14s;
+  }
+  .opt .key{
+    width:28px;height:28px;flex:none;border-radius:9px;display:grid;place-items:center;
+    background:rgba(255,255,255,.1);color:#c3ccec;font-size:12.5px;font-weight:900;
+    transition:.14s;
+  }
+  .opt:hover:not(:disabled){transform:translateY(-2px);border-color:rgba(109,94,252,.8);background:rgba(109,94,252,.15)}
+  .opt:target,.opt:focus-visible{outline:2px solid rgba(109,94,252,.7);outline-offset:2px}
+  .opt.correct{border-color:rgba(52,211,153,.95);background:rgba(52,211,153,.18)}
+  .opt.correct .key{background:var(--ok);color:#04382a}
+  .opt.wrong{border-color:rgba(251,113,133,.95);background:rgba(251,113,133,.16);animation:shake .36s}
+  .opt.wrong .key{background:var(--bad);color:#3d0713}
+  .opt.dim{opacity:.5}
+  .opt:disabled{cursor:default}
+  @keyframes shake{10%,90%{transform:translateX(-2px)}30%,70%{transform:translateX(4px)}50%{transform:translateX(-5px)}}
+
+  .shortwrap{position:relative}
+  .shortrow{display:flex;gap:9px}
+  .shortrow .input{flex:1;min-width:0}
+  .shortrow .btn{width:auto;flex:none;padding:0 22px;font-size:15px}
+
+  .feedback{
+    margin-top:16px;border-radius:16px;padding:14px 16px;
+    border:1px solid transparent;display:none;position:relative;
+    animation:rise .25s both;
+  }
+  .feedback.show{display:block}
+  .feedback.ok{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.4)}
+  .feedback.bad{background:rgba(251,113,133,.1);border-color:rgba(251,113,133,.38)}
+  .fb-head{display:flex;align-items:center;gap:8px;font-weight:900;font-size:14.5px;margin-bottom:4px}
+  .feedback.ok .fb-head{color:#6ee7b7}
+  .feedback.bad .fb-head{color:#fda4af}
+  .fb-body{font-size:13.5px;color:#c6ceed;line-height:1.6;margin:0;word-break:keep-all}
+  .fb-body b{color:#fff;font-size:15px;font-weight:900}
+  .fb-body .mine{color:#fda4af;text-decoration:line-through;text-decoration-thickness:1px}
+
+  .quizfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .kbdhint{font-size:11.5px;color:#6f7a9a}
+  .kbdhint kbd{
+    display:inline-block;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.09);
+    border:1px solid rgba(255,255,255,.14);font-family:inherit;font-size:10.5px;font-weight:800;color:#b9c3e0;
+  }
+  #nextBtn{width:auto;flex:none;padding:13px 22px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
+  #nextBtn.show{opacity:1;pointer-events:auto}
+
+  /* ---------- result ---------- */
+  .resulthead{display:flex;align-items:center;gap:clamp(14px,4vw,26px);flex-wrap:wrap;justify-content:center;text-align:center}
+  .ring{
+    --p:0;
+    width:clamp(126px,34vw,150px);height:clamp(126px,34vw,150px);border-radius:50%;flex:none;
+    background:conic-gradient(from -90deg, var(--accent2) 0deg, var(--accent) calc(var(--p)*3.6deg), rgba(255,255,255,.09) calc(var(--p)*3.6deg));
+    display:grid;place-items:center;position:relative;
+    box-shadow:0 20px 50px -22px rgba(109,94,252,.9);
+    transition:--p .8s;
+  }
+  .ring::after{content:"";position:absolute;inset:9px;border-radius:50%;background:#0b1020;border:1px solid rgba(255,255,255,.07)}
+  .ring .in{position:relative;z-index:1;text-align:center;line-height:1}
+  .ring .in b{display:block;font-size:clamp(34px,9vw,42px);font-weight:900;letter-spacing:-.04em;white-space:nowrap}
+  .ring .in b em{font-style:normal;font-size:.52em;color:#98a4c4;font-weight:800}
+  .ring .in .lbl{display:block;margin-top:6px;font-size:11px;color:var(--muted);font-weight:800;letter-spacing:.05em}
+  .verdict h3{margin:0 0 6px;font-size:clamp(20px,5vw,26px);font-weight:900;letter-spacing:-.03em;word-break:keep-all}
+  .verdict p{margin:0 auto;font-size:13.5px;color:#a3aecf;line-height:1.55;max-width:340px;word-break:keep-all}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:22px 0 4px}
+  @media (min-width:600px){
+    .stats{grid-template-columns:repeat(4,1fr)}
+  }
+  .stat{border:1px solid rgba(255,255,255,.1);border-radius:15px;padding:13px 14px;background:rgba(255,255,255,.035)}
+  .stat span{display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:4px}
+  .stat b{font-size:19px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+
+  .saved{
+    display:flex;align-items:center;gap:8px;margin:16px 0 0;padding:12px 14px;border-radius:13px;
+    background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.28);
+    font-size:12.5px;color:#9defc8;font-weight:700;line-height:1.5;
+  }
+  .saved.err{background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.3);color:#fcd88a}
+
+  .review{margin-top:26px}
+  .review h4{display:flex;align-items:center;gap:9px;margin:0 0 12px;font-size:15px;font-weight:900;letter-spacing:-.02em}
+  .review h4 .count{
+    font-size:11.5px;padding:3px 8px;border-radius:7px;background:rgba(251,113,133,.16);color:#fda4af;
+    border:1px solid rgba(251,113,133,.3);font-weight:900;
+  }
+  .reviewlist{display:grid;gap:8px;max-height:none}
+  .rv{
+    border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:12px 14px;
+    background:rgba(255,255,255,.032);
+  }
+  .rv .q{font-size:13px;color:#a9b4d5;line-height:1.5;margin:0 0 7px;word-break:keep-all}
+  .rv .a{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13px}
+  .rv .a .lb{font-size:10.5px;font-weight:900;color:#7f8bab;letter-spacing:.04em;flex:none}
+  .rv .a .right{color:#6ee7b7;font-weight:900;font-size:14.5px}
+  .rv .a .mine{color:#fda4af;font-weight:700;text-decoration:line-through}
+  .rv .a .skip{color:#8b96b6;font-style:normal;font-size:12px}
+  .perfect{
+    border:1px dashed rgba(52,211,153,.4);background:rgba(52,211,153,.08);
+    border-radius:14px;padding:16px;text-align:center;color:#9defc8;font-weight:800;font-size:14px;
+  }
+
+  /* ---------- ranking ---------- */
+  .rankhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+  .rankhead h3{margin:0;font-size:clamp(20px,5vw,24px);font-weight:900;letter-spacing:-.03em}
+  .rankhead p{margin:6px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+  .srcbar{
+    display:flex;align-items:center;gap:8px;margin:14px 0 16px;padding:10px 13px;border-radius:12px;
+    background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.24);
+    font-size:12px;font-weight:750;color:#f3d68f;line-height:1.45;
+  }
+  .srcbar.live{background:rgba(52,211,153,.09);border-color:rgba(52,211,153,.28);color:#8ff0c6}
+  .srcbar .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none;box-shadow:0 0 9px currentColor}
+  .srcbar.live .dot{animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  .rank-list{display:grid;gap:6px}
+  .rhead{
+    display:grid;grid-template-columns:44px 1fr 62px 62px 62px;gap:8px;
+    padding:0 12px 6px;font-size:10.5px;font-weight:900;color:#77829f;letter-spacing:.06em;
+  }
+  .rhead span:nth-child(n+3){text-align:right}
+  .rrow{
+    display:grid;grid-template-columns:44px 1fr 62px 62px 62px;gap:8px;align-items:center;
+    padding:12px;border-radius:13px;border:1px solid rgba(255,255,255,.075);
+    background:rgba(255,255,255,.03);font-size:13.5px;
+  }
+  .rrow.me{border-color:rgba(109,94,252,.6);background:rgba(109,94,252,.14);box-shadow:0 0 0 1px rgba(109,94,252,.2) inset}
+  .rrow .rk{font-weight:900;font-variant-numeric:tabular-nums;color:#8b96b7;font-size:13px;text-align:center}
+  .rrow.top1 .rk{color:#fcd34d}
+  .rrow.top2 .rk{color:#dbe3f7}
+  .rrow.top3 .rk{color:#f0a97a}
+  .rrow .who{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .rrow .who b{font-weight:850;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rrow .who small{font-size:10.5px;color:#77829f;font-weight:650}
+  .rrow .val{text-align:right;font-weight:850;font-variant-numeric:tabular-nums;font-size:13px;color:#c7d0ec}
+  .rrow .val.sc{color:#c4bbff;font-size:14.5px}
+  .rrow .val.tm{color:#8ef0ff}
+  .empty{
+    text-align:center;padding:36px 18px;border:1px dashed rgba(255,255,255,.16);border-radius:16px;
+    color:#8b96b6;font-size:13.5px;line-height:1.6;
+  }
+  .empty b{display:block;font-size:15px;color:#c7d0ec;margin-bottom:6px}
+  .firebase-note{
+    margin-top:18px;padding:14px 15px;border-radius:14px;font-size:11.5px;line-height:1.65;
+    background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);color:#8f9ab9;
+  }
+  .firebase-note b{color:#c3cced}
+  .firebase-note code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;
+    background:rgba(255,255,255,.08);padding:2px 6px;border-radius:5px;color:#fcd88a;word-break:break-all;
+  }
+  .spin{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#c4bbff;animation:sp .7s linear infinite;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* ---------- toast ---------- */
+  #toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);
+    padding:12px 20px;border-radius:13px;font-size:13px;font-weight:800;
+    background:rgba(20,26,46,.97);border:1px solid rgba(255,255,255,.16);
+    color:#e7ecff;box-shadow:0 20px 44px -18px rgba(0,0,0,.9);
+    opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:calc(100vw - 32px);
+  }
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- footer ---------- */
+  .foot{margin-top:26px;text-align:center;font-size:11px;color:#5f6a88;line-height:1.6}
+
+  @media (max-width:560px){
+    .app{padding:0 12px 42px}
+    .brand p{display:none}
+    .brand h1{font-size:14px}
+    .tab{padding:8px 11px;font-size:12.5px}
+    .specs{gap:8px}
+    .spec{padding:11px 8px}
+    .rhead,.rrow{grid-template-columns:36px 1fr 54px 54px}
+    .rhead span:nth-child(4),.rrow .val.acc{display:none}
+    .stats{gap:8px}
+    .shortrow{flex-wrap:nowrap}
+  }
+  /* 휴대폰: 키보드 안내는 숨기고 다음 버튼을 폭 전체로 */
+  @media (max-width:600px){
+    .kbdhint{display:none}
+    .quizfoot{justify-content:flex-end}
+    #nextBtn{width:100%;padding:15px 22px;font-size:15.5px}
+  }
+  @media (max-width:380px){
+    .rhead,.rrow{grid-template-columns:30px 1fr 46px}
+    .rhead span:nth-child(5),.rrow .val.tm{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">한</div>
+      <div>
+        <h1>한국어 단어 퀴즈</h1>
+        <p>50문항 · 객관식 25 · 단답형 25</p>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="화면 전환">
+      <button class="tab active" id="tabQuiz" type="button" data-go="start">퀴즈</button>
+      <button class="tab" id="tabRank" type="button" data-go="rank">랭킹</button>
+    </nav>
+  </header>
+
+  <!-- ================= START ================= -->
+  <section class="screen on hero" id="screen-start">
+    <div class="kicker"><span class="dot"></span> 매 라운드 50문항이 새로 섞입니다</div>
+    <h2>단어의 뜻을 보고<br>정확한 낱말을 고르세요</h2>
+    <p class="sub">
+      국어 시험에 자주 나오는 50개의 단어 뜻풀이로 구성했습니다.
+      객관식 25문항과 단답형 25문항이 매번 무작위로 섞여 출제되며,
+      점수·정확도·소요 시간·최고 콤보가 기록됩니다.
+    </p>
+
+    <div class="specs">
+      <div class="spec mc"><b>25</b><span>객관식·4지선다</span></div>
+      <div class="spec sa"><b>25</b><span>단답형</span></div>
+      <div class="spec all"><b>50</b><span>전체 문항</span></div>
+    </div>
+
+    <div class="field">
+      <label for="nickInput">닉네임</label>
+      <input class="input" id="nickInput" type="text" maxlength="12" autocomplete="nickname"
+             placeholder="랭킹에 표시될 이름 (최대 12자)" aria-describedby="nickHint">
+      <p class="hint" id="nickHint">비워두면 <b>익명의 도전자</b>로 저장됩니다. 언제든 다시 바꿀 수 있어요.</p>
+    </div>
+
+    <button class="btn" id="startBtn" type="button">퀴즈 시작하기 →</button>
+
+    <div class="badge-src" id="startSrc">
+      <span class="pill" id="startSrcPill">LOCAL</span>
+      <span id="startSrcText">로컬 랭킹 (서버 연동 시 실시간 전체 랭킹)</span>
+    </div>
+  </section>
+
+  <!-- ================= QUIZ ================= -->
+  <section class="screen" id="screen-quiz">
+    <div class="statusbar">
+      <div class="chips">
+        <span class="chip score">점수 <b id="scoreChip">0</b></span>
+        <span class="chip combo"><span class="fire" aria-hidden="true">🔥</span> 콤보 <b id="comboChip">0</b></span>
+      </div>
+      <span class="chip time" aria-label="경과 시간">⏱ <b id="timeChip">00:00</b></span>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0" id="progressBar">
+        <i id="progressFill"></i>
+      </div>
+      <span class="progress-num" id="progressNum">1 / 50</span>
+    </div>
+
+    <div class="card qcard">
+      <div class="qtop">
+        <span class="type mc" id="qType">객관식 · 4지선다</span>
+        <span class="qno" id="qNo">Q1</span>
+      </div>
+      <p class="qdef" id="qDef"></p>
+      <p class="qask" id="qAsk">이 뜻에 해당하는 단어를 고르세요.</p>
+
+      <div class="opts" id="optWrap" role="group" aria-label="보기"></div>
+
+      <div class="shortwrap" id="shortWrap" hidden>
+        <div class="shortrow">
+          <input class="input" id="shortInput" type="text" autocomplete="off" autocapitalize="off"
+                 spellcheck="false" placeholder="정답을 입력하세요" aria-label="정답 입력">
+          <button class="btn" id="submitBtn" type="button">제출</button>
+        </div>
+      </div>
+
+      <div class="feedback" id="feedback" role="status" aria-live="polite">
+        <div class="fb-head" id="fbHead"></div>
+        <p class="fb-body" id="fbBody"></p>
+      </div>
+
+      <div class="quizfoot">
+        <span class="kbdhint" id="kbdHint"><kbd>1</kbd>–<kbd>4</kbd> 선택 · <kbd>Enter</kbd> 다음</span>
+        <button class="btn" id="nextBtn" type="button">다음 문제 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RESULT ================= -->
+  <section class="screen" id="screen-result">
+    <div class="card">
+      <div class="resulthead">
+        <div class="ring" id="ring" style="--p:0">
+          <div class="in">
+            <b><span id="ringScore">0</span><em>/50</em></b>
+            <span class="lbl">SCORE</span>
+          </div>
+        </div>
+        <div class="verdict">
+          <h3 id="verdictTitle">수고했어요!</h3>
+          <p id="verdictSub">결과를 확인하고 랭킹에 도전해 보세요.</p>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><span>정답</span><b id="stCorrect">0 / 50</b></div>
+        <div class="stat"><span>정확도</span><b id="stAcc">0%</b></div>
+        <div class="stat"><span>소요 시간</span><b id="stTime">00:00</b></div>
+        <div class="stat"><span>최고 콤보</span><b id="stCombo">0</b></div>
+      </div>
+
+      <div class="saved" id="savedBox">
+        <span class="spin" id="savedSpin"></span>
+        <span id="savedText">기록을 저장하는 중…</span>
+      </div>
+
+      <div class="btn-row" style="margin-top:16px">
+        <button class="btn" id="againBtn" type="button">다시 도전하기</button>
+        <button class="btn ghost" id="toRankBtn" type="button">랭킹 보기</button>
+      </div>
+
+      <div class="review" id="reviewWrap">
+        <h4>오답 노트 <span class="count" id="wrongCount">0</span></h4>
+        <div class="reviewlist" id="reviewList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RANKING ================= -->
+  <section class="screen" id="screen-rank">
+    <div class="card">
+      <div class="rankhead">
+        <div>
+          <h3>실시간 랭킹</h3>
+          <p>점수 높은 순 · 같으면 소요 시간이 짧은 순</p>
+        </div>
+        <button class="btn ghost sm" id="refreshBtn" type="button">새로고침</button>
+      </div>
+
+      <div class="srcbar" id="srcBar">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="srcBarText">로컬 랭킹 (서버 연동 시 실시간 전체 랭킹)</span>
+      </div>
+
+      <div class="rhead" aria-hidden="true">
+        <span>순위</span><span>닉네임</span><span>점수</span><span>정확도</span><span>시간</span>
+      </div>
+      <div class="rank-list" id="rankList"></div>
+
+      <div class="firebase-note" id="fbNote">
+        <b>실시간 전체 랭킹으로 전환하기</b><br>
+        이 파일의 <code>&lt;script&gt;</code> 맨 위 <code>FIREBASE_DB_URL</code>에
+        Firebase Realtime Database 주소(예: <code>https://내프로젝트-default-rtdb.firebaseio.com</code>)를
+        붙여넣으면, 모든 사용자의 기록이 실시간으로 공유됩니다.
+        비어 있으면 자동으로 이 브라우저의 로컬 랭킹을 사용합니다.
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">50개의 뜻풀이 · 매 라운드 셔플 · 오프라인에서도 플레이 가능</p>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =====================================================================
+   한국어 단어 퀴즈 — 단일 파일 게임
+   ---------------------------------------------------------------------
+   ① 실시간 랭킹 (Firebase Realtime Database)
+      아래 FIREBASE_DB_URL 에 본인 프로젝트의 Realtime Database URL을 넣으면
+      자동으로 실시간 전체 랭킹 모드로 전환됩니다. 비워두면 localStorage 기반
+      로컬 랭킹으로 동작합니다. (파일 수정 외에 다른 설정은 필요 없습니다.)
+
+      권장 보안 규칙(테스트/소규모용):
+      {
+        "rules": {
+          "scores": {
+            ".read": true,
+            ".write": true,
+            ".indexOn": ["score", "timeMs"]
+          }
+        }
+      }
+      ※ 위 규칙은 누구나 읽고 쓸 수 있는 공개 랭킹용입니다.
+        악용이 걱정되면 Firebase App Check / 인증 / 서버 검증을 추가하세요.
+   ===================================================================== */
+const FIREBASE_DB_URL = "";   // 예: "https://my-quiz-default-rtdb.firebaseio.com"
+
+/* ---------------- 데이터: 50개의 뜻풀이와 정답 ---------------- */
+const WORDS = [
+  {"word":"매체","def":"어떤 사실을 널리 알리는 매개체.","distractors":["매개","매체자료","표지"],"alts":[]},
+  {"word":"매개","def":"둘 사이에서 양편의 관계를 맺어 줌.","distractors":["매체","중재","매개체"],"alts":[]},
+  {"word":"매체자료","def":"통신 기호에 따라 널리 보급되고 교환되는 정보의 유통 형태.","distractors":["매체","뉴미디어","정보자료"],"alts":[]},
+  {"word":"복합","def":"두 가지 이상이 합쳐져서 하나가 됨. 또는 두 가지 이상을 합쳐서 하나로 만듦.","distractors":["통합","혼합","복합체"],"alts":[]},
+  {"word":"관점","def":"사물이나 현상을 관찰할 때, 그 사람이 보고 생각하는 태도나 방향 또는 처지.","distractors":["시각","견해","안목"],"alts":[]},
+  {"word":"화제","def":"이야기의 제목이나 대화의 주제.","distractors":["논제","표제","소재"],"alts":[]},
+  {"word":"비판","def":"현상이나 사물의 옳고 그름을 판단하여 밝히거나 잘못된 점을 지적함.","distractors":["비평","평가","비난"],"alts":[]},
+  {"word":"양식","def":"오랜 시간을 거치면서 굳어진 일정한 방식.","distractors":["격식","요식","관례"],"alts":[]},
+  {"word":"소양","def":"실천을 통하여 얻은 지식이나 기술.","distractors":["교양","소질","덕목"],"alts":[]},
+  {"word":"뉴미디어","def":"고도의 정보 처리 능력과 통신 기능을 통합한 새로운 정보 전달 매체.","distractors":["소셜미디어","멀티미디어","뉴스미디어"],"alts":["뉴 미디어"]},
+  {"word":"지표","def":"방향이나 목적, 기준 따위를 나타내는 표지(標識).","distractors":["지수","지침","척도"],"alts":[]},
+  {"word":"공유","def":"두 사람 이상이 어떤 물건이나 권리, 이익 따위를 공동으로 소유함.","distractors":["분배","공생","교환"],"alts":[]},
+  {"word":"파급력","def":"어떤 일의 여파나 영향이 차차 다른 데로 미치는 힘.","distractors":["확산력","파급 효과","전파력"],"alts":[]},
+  {"word":"타당성","def":"사물의 이치에 맞아 올바른 성질.","distractors":["신뢰성","보편타당성","객관성"],"alts":[]},
+  {"word":"신뢰성","def":"믿고 의지할 수 있는 특성.","distractors":["타당성","신뢰도","안정성"],"alts":[]},
+  {"word":"하이퍼링크","def":"컴퓨터를 이용할 때, 화면의 특정 단어나 그림을 마우스로 누르면 관련된 다른 정보나 문서로 바로 연결되게 하는 기능.","distractors":["하이퍼텍스트","링크","인터랙션"],"alts":["하이퍼 링크"]},
+  {"word":"표제","def":"신문이나 잡지 기사의 제목.","distractors":["부제","화제","표지"],"alts":[]},
+  {"word":"반도체","def":"전기 전도도가 도체와 절연체의 중간 정도인 물질. 온도가 높아짐에 따라 전기 전도도가 증가한다.","distractors":["도체","절연체","초전도체"],"alts":[]},
+  {"word":"유기체","def":"생물체처럼 전체를 구성하고 있는 각 부분이 서로 밀접하게 관련을 가지고 있어서 떼어 낼 수 없는 조직체.","distractors":["유기물","생명체","집합체"],"alts":[]},
+  {"word":"온실효과","def":"대기 속의 이산화 탄소 따위가 지표로부터의 복사열을 흡수하여 지구 전체가 보온되는 효과.","distractors":["열섬효과","지구 온난화","탄소 순환"],"alts":["온실 효과"]},
+  {"word":"인용","def":"남의 말이나 글을 자신의 말이나 글 속에 끌어다 씀.","distractors":["인용구","참조","발췌"],"alts":[]},
+  {"word":"경향","def":"현상이나 사상, 행동 따위가 어떤 방향으로 기울어짐. 또는 그런 현상.","distractors":["동향","추세","성향"],"alts":[]},
+  {"word":"도해","def":"글의 내용을 그림으로 풀이함.","distractors":["도식","도표","삽화"],"alts":[]},
+  {"word":"몰입","def":"깊이 파고들거나 빠짐.","distractors":["몰두","집중","침잠"],"alts":[]},
+  {"word":"무료하다","def":"흥미 있는 일이 없어 심심하고 지루하다.","distractors":["무의미하다","무기력하다","무관하다"],"alts":[]},
+  {"word":"고독감","def":"홀로 있는 듯이 쓸쓸하고 외로운 느낌.","distractors":["소외감","고립감","허무감"],"alts":[]},
+  {"word":"심층","def":"사물의 깊은 곳.","distractors":["심부","내면","표층"],"alts":[]},
+  {"word":"공익","def":"공공의 이익.","distractors":["공공성","공리","공적"],"alts":[]},
+  {"word":"편견","def":"공정하지 못하고 한쪽으로 치우친 생각.","distractors":["선입견","편향","고정관념"],"alts":[]},
+  {"word":"보편타당성","def":"어떤 일이나 사물이 널리 인간 세상에 두루 통하여 마땅한 성질.","distractors":["타당성","보편성","객관성"],"alts":["보편 타당성"]},
+  {"word":"게시물","def":"게시판이나 누리집 따위에 붙이거나 올린 글이나 사진 따위.","distractors":["댓글","콘텐츠","공지사항"],"alts":[]},
+  {"word":"환기","def":"주의나 관심을 불러일으킴.","distractors":["자극","유도","고취"],"alts":[]},
+  {"word":"요식","def":"일정한 규정이나 방식에 따라야 할 양식.","distractors":["형식","절차","관례"],"alts":[]},
+  {"word":"퇴색","def":"무엇이 낡거나 몰락하면서 그 존재가 희미해지거나 불필요하게 됨을 비유적으로 이르는 말.","distractors":["쇠퇴","변색","퇴보"],"alts":[]},
+  {"word":"전락","def":"나쁜 상태나 낮은 위치로 떨어짐.","distractors":["몰락","추락","전환"],"alts":[]},
+  {"word":"명목","def":"어떤 일이나 행동을 설명하거나 합리화하기 위하여 겉으로 내세우는 구실이나 명분.","distractors":["명칭","명예","체면"],"alts":[]},
+  {"word":"열풍","def":"어떤 현상이 사회에 맹렬한 기세를 띠고 일어남을 비유적으로 이르는 말.","distractors":["돌풍","광풍","유행"],"alts":[]},
+  {"word":"위급","def":"위태롭고 급함.","distractors":["위험","긴급","절박"],"alts":[]},
+  {"word":"자존감","def":"스스로 품위를 지키고 자기를 존중하는 마음.","distractors":["자긍심","자존심","자신감"],"alts":[]},
+  {"word":"출처","def":"사물이나 말의 본디 나온 곳.","distractors":["근원","유래","발원지"],"alts":["출전"]},
+  {"word":"공존","def":"두 가지 이상의 사물이나 현상이 함께 존재함.","distractors":["공생","병존","공유"],"alts":[]},
+  {"word":"비교","def":"둘 이상의 사물을 견주어 서로 다른 점, 비슷한 점, 고하 따위를 살핌.","distractors":["대조","고찰","분석"],"alts":[]},
+  {"word":"대조","def":"서로 다른 점을 두드러지게 밝혀내기 위하여 맞대어 견줌.","distractors":["비교","대비","분석"],"alts":[]},
+  {"word":"고찰","def":"어떤 것을 깊이 생각하여 살핌.","distractors":["고민","검토","성찰"],"alts":[]},
+  {"word":"배제","def":"받아들이지 아니하고 물리쳐 제외함.","distractors":["배척","거부","격리"],"alts":[]},
+  {"word":"가독성","def":"인쇄물이 얼마나 쉽게 읽히는가 하는 능률의 정도.","distractors":["시인성","편집성","접근성"],"alts":[]},
+  {"word":"타이포그래피","def":"편집 디자인에서, 활자의 서체나 글자 배치 따위를 구성하고 표현하는 일.","distractors":["레이아웃","캘리그래피","인쇄술"],"alts":["타이포그라피"]},
+  {"word":"능사","def":"(주로 '아니다'와 함께 쓰여) 잘하는 일.","distractors":["능력","수완","능률"],"alts":[]},
+  {"word":"위계","def":"지위나 계층 따위의 등급.","distractors":["계급","서열","직급"],"alts":[]},
+  {"word":"심미적","def":"아름다움을 살펴보는. 또는 그런 것.","distractors":["미학적","예술적","심리적"],"alts":[]}
+];
+
+/* ---------------- 상수 / 상태 ---------------- */
+const TOTAL = WORDS.length;              // 50
+const MC_COUNT = Math.floor(TOTAL / 2);  // 25
+const NICK_KEY = 'kvq.nick';
+const SCORES_KEY = 'kvq.scores.v1';
+const MYID_KEY = 'kvq.myid';
+const MAX_LOCAL = 100;
+
+const state = {
+  round: [],        // [{wi, isMC, options}]
+  idx: 0,
+  correct: 0,
+  combo: 0,
+  bestCombo: 0,
+  answered: false,
+  startedAt: 0,
+  elapsedMs: 0,
+  timerId: null,
+  wrong: [],
+  nick: '',
+  myId: '',
+  lastSavedRemote: false
+};
+
+const $ = (id) => document.getElementById(id);
+
+/* ---------------- 유틸 ---------------- */
+// Fisher–Yates 셔플: 매 라운드 문항 순서/보기 순서/객관식 배정을 무작위로 섞습니다.
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function fmtTime(ms){
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const m = String(Math.floor(t / 60)).padStart(2, '0');
+  const s = String(t % 60).padStart(2, '0');
+  return m + ':' + s;
+}
+function normalize(s){
+  return String(s == null ? '' : s)
+    .toLowerCase()
+    .replace(/[\s\u00A0\u200B]+/g, '')
+    .replace(/[.,!?~·、。]/g, '');
+}
+function dbUrl(){
+  return String(FIREBASE_DB_URL || '').trim().replace(/\/+$/, '');
+}
+function isLive(){ return dbUrl().length > 0; }
+function escapeHtml(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+  ));
+}
+function toast(msg){
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('on'), 2200);
+}
+
+/* ---------------- 화면 전환 ---------------- */
+function showScreen(name){
+  const map = {start:'screen-start', quiz:'screen-quiz', result:'screen-result', rank:'screen-rank'};
+  Object.keys(map).forEach((k) => $(map[k]).classList.toggle('on', k === name));
+  $('tabQuiz').classList.toggle('active', name === 'start' || name === 'quiz' || name === 'result');
+  $('tabRank').classList.toggle('active', name === 'rank');
+  if(name === 'rank'){
+    loadRanks();
+    startPolling();
+  } else {
+    stopPolling();
+  }
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ---------------- 게임 흐름 ---------------- */
+function buildRound(){
+  const order = shuffle(WORDS.map((_, i) => i));
+  const mcPositions = new Set(shuffle(Array.from({length: TOTAL}, (_, i) => i)).slice(0, MC_COUNT));
+  return order.map((wi, pos) => {
+    const w = WORDS[wi];
+    const isMC = mcPositions.has(pos);
+    return {
+      wi: wi,
+      isMC: isMC,
+      options: isMC ? shuffle([w.word].concat(w.distractors)) : null
+    };
+  });
+}
+
+function startGame(){
+  const nickEl = $('nickInput');
+  const nick = (nickEl.value || '').trim().slice(0, 12) || '익명의 도전자';
+  state.nick = nick;
+  try { localStorage.setItem(NICK_KEY, nick); } catch(e){}
+
+  state.round = buildRound();
+  state.idx = 0;
+  state.correct = 0;
+  state.combo = 0;
+  state.bestCombo = 0;
+  state.answered = false;
+  state.wrong = [];
+  state.startedAt = Date.now();
+  state.elapsedMs = 0;
+  state.myId = String(Date.now()) + '-' + Math.random().toString(36).slice(2, 8);
+  try { localStorage.setItem(MYID_KEY, state.myId); } catch(e){}
+  state.lastSavedRemote = false;
+
+  $('scoreChip').textContent = '0';
+  $('comboChip').textContent = '0';
+  $('timeChip').textContent = '00:00';
+  clearInterval(state.timerId);
+  state.timerId = setInterval(() => {
+    state.elapsedMs = Date.now() - state.startedAt;
+    $('timeChip').textContent = fmtTime(state.elapsedMs);
+  }, 250);
+
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q = state.round[state.idx];
+  const w = WORDS[q.wi];
+  state.answered = false;
+
+  $('qNo').textContent = 'Q' + (state.idx + 1);
+  $('qDef').textContent = w.def;
+  $('qType').textContent = q.isMC ? '객관식 · 4지선다' : '단답형';
+  $('qType').className = 'type ' + (q.isMC ? 'mc' : 'sa');
+  $('qAsk').textContent = q.isMC
+    ? '이 뜻에 해당하는 단어를 고르세요.'
+    : '이 뜻에 해당하는 단어를 직접 입력하세요.';
+
+  const pct = Math.round((state.idx) / TOTAL * 100);
+  $('progressFill').style.width = pct + '%';
+  $('progressBar').setAttribute('aria-valuenow', String(state.idx));
+  $('progressNum').textContent = (state.idx + 1) + ' / ' + TOTAL;
+
+  // 피드백 / 다음 버튼 초기화
+  const fb = $('feedback');
+  fb.className = 'feedback';
+  $('fbHead').textContent = '';
+  $('fbBody').innerHTML = '';
+  const nextBtn = $('nextBtn');
+  nextBtn.classList.remove('show');
+  nextBtn.textContent = (state.idx === TOTAL - 1) ? '결과 보기 →' : '다음 문제 →';
+
+  const optWrap = $('optWrap');
+  const shortWrap = $('shortWrap');
+  optWrap.innerHTML = '';
+  fb.classList.remove('show');
+
+  if(q.isMC){
+    optWrap.hidden = false;
+    shortWrap.hidden = true;
+    $('kbdHint').innerHTML = '<kbd>1</kbd>–<kbd>4</kbd> 번호로 선택 · <kbd>Enter</kbd> 다음';
+    const letters = ['A', 'B', 'C', 'D'];
+    q.options.forEach((opt, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt';
+      b.dataset.value = opt;
+      b.innerHTML = '<span class="key">' + letters[i] + '</span><span class="txt"></span>';
+      b.querySelector('.txt').textContent = opt;
+      b.addEventListener('click', () => chooseOption(opt, b));
+      optWrap.appendChild(b);
+    });
+  } else {
+    optWrap.hidden = true;
+    shortWrap.hidden = false;
+    $('kbdHint').innerHTML = '<kbd>Enter</kbd> 제출 · 정답 확인 후 <kbd>Enter</kbd> 다음';
+    const inp = $('shortInput');
+    inp.value = '';
+    inp.disabled = false;
+    $('submitBtn').disabled = false;
+    setTimeout(() => { try { inp.focus({preventScroll:true}); } catch(e){} }, 60);
+  }
+  const defEl = $('qDef');
+  defEl.style.animation = 'none';
+  void defEl.offsetWidth;
+  defEl.style.animation = 'rise .3s both';
+}
+
+function chooseOption(value, btn){
+  if(state.answered) return;
+  const w = WORDS[state.round[state.idx].wi];
+  const ok = value === w.word;
+  state.answered = true;
+
+  const buttons = Array.from($('optWrap').querySelectorAll('.opt'));
+  buttons.forEach((b) => {
+    b.disabled = true;
+    if(b.dataset.value === w.word) b.classList.add('correct');
+    else if(b === btn) b.classList.add('wrong');
+    else b.classList.add('dim');
+  });
+
+  settle(ok, value, w);
+}
+
+function submitShort(){
+  if(state.answered) return;
+  const inp = $('shortInput');
+  const raw = (inp.value || '').trim();
+  if(!raw){
+    toast('정답을 입력해 주세요');
+    try { inp.focus(); } catch(e){}
+    return;
+  }
+  const w = WORDS[state.round[state.idx].wi];
+  const pool = [w.word].concat(w.alts || []);
+  const mine = normalize(raw);
+  const ok = pool.some((a) => normalize(a) === mine);
+  state.answered = true;
+  inp.disabled = true;
+  $('submitBtn').disabled = true;
+  settle(ok, raw, w);
+}
+
+function settle(ok, userValue, w){
+  const fb = $('feedback');
+  const nextBtn = $('nextBtn');
+
+  if(ok){
+    state.correct++;
+    state.combo++;
+    if(state.combo > state.bestCombo) state.bestCombo = state.combo;
+    fb.className = 'feedback ok show';
+    $('fbHead').textContent = state.combo >= 3
+      ? '정답! ' + state.combo + '연속 정답 🔥'
+      : '정답입니다!';
+    $('fbBody').innerHTML = '<b>' + escapeHtml(w.word) + '</b> — ' + escapeHtml(w.def);
+  } else {
+    state.combo = 0;
+    state.wrong.push({
+      def: w.def,
+      answer: w.word,
+      mine: userValue,
+      isMC: state.round[state.idx].isMC
+    });
+    fb.className = 'feedback bad show';
+    $('fbHead').textContent = '아쉬워요, 오답입니다';
+    const mineHtml = userValue ? '내 답: <span class="mine">' + escapeHtml(userValue) + '</span><br>' : '내 답: <span class="skip">(입력 없음)</span><br>';
+    $('fbBody').innerHTML = mineHtml + '정답: <b>' + escapeHtml(w.word) + '</b> — ' + escapeHtml(w.def);
+  }
+
+  $('scoreChip').textContent = String(state.correct);
+  $('comboChip').textContent = String(state.combo);
+  const pct = Math.round((state.idx + 1) / TOTAL * 100);
+  $('progressFill').style.width = pct + '%';
+  $('progressBar').setAttribute('aria-valuenow', String(state.idx + 1));
+
+  nextBtn.classList.add('show');
+  try { nextBtn.focus({preventScroll:true}); } catch(e){}
+}
+
+function nextQuestion(){
+  if(!state.answered) return;
+  if(state.idx >= TOTAL - 1){
+    finishGame();
+    return;
+  }
+  state.idx++;
+  renderQuestion();
+}
+
+function finishGame(){
+  clearInterval(state.timerId);
+  state.timerId = null;
+  state.elapsedMs = Date.now() - state.startedAt;
+
+  const acc = Math.round(state.correct / TOTAL * 100);
+  $('ringScore').textContent = String(state.correct);
+  $('ring').style.setProperty('--p', String(state.correct));
+  $('stCorrect').textContent = state.correct + ' / ' + TOTAL;
+  $('stAcc').textContent = acc + '%';
+  $('stTime').textContent = fmtTime(state.elapsedMs);
+  $('stCombo').textContent = String(state.bestCombo);
+
+  let title = '수고했어요!';
+  let sub = '오답 노트로 틀린 단어를 다시 확인해 보세요.';
+  if(state.correct === TOTAL){
+    title = '완벽해요! 50/50 🏆';
+    sub = '모든 단어를 정확히 알고 있네요. 랭킹 1위에 도전해 보세요.';
+  } else if(state.correct >= 45){
+    title = '훌륭해요! ' + state.correct + '/50';
+    sub = '거의 다 맞혔어요. 틀린 단어만 정리하면 만점이에요.';
+  } else if(state.correct >= 35){
+    title = '잘하고 있어요! ' + state.correct + '/50';
+    sub = '헷갈리는 단어가 몇 개 보여요. 오답 노트를 확인해 보세요.';
+  } else if(state.correct >= 20){
+    title = '좋은 출발이에요! ' + state.correct + '/50';
+    sub = '뜻풀이를 다시 읽으며 단어를 익히면 점수가 쑥 올라요.';
+  } else {
+    title = '끝까지 완주했어요! ' + state.correct + '/50';
+    sub = '괜찮아요. 오답 노트부터 천천히 되짚어 봐요.';
+  }
+  $('verdictTitle').textContent = title;
+  $('verdictSub').textContent = sub;
+
+  renderReview();
+  showScreen('result');
+  saveScore();
+}
+
+function renderReview(){
+  const wrap = $('reviewWrap');
+  const list = $('reviewList');
+  $('wrongCount').textContent = String(state.wrong.length);
+  if(state.wrong.length === 0){
+    wrap.style.display = 'block';
+    list.innerHTML = '<div class="perfect">틀린 문제가 없어요. 완벽합니다! 🎉</div>';
+    return;
+  }
+  wrap.style.display = 'block';
+  list.innerHTML = state.wrong.map((w, i) => (
+    '<div class="rv">' +
+      '<p class="q">' + (i + 1) + '. ' + escapeHtml(w.def) + '</p>' +
+      '<div class="a">' +
+        '<span class="lb">정답</span><span class="right">' + escapeHtml(w.answer) + '</span>' +
+        '<span class="lb">내 답</span>' +
+        (w.mine
+          ? '<span class="mine">' + escapeHtml(w.mine) + '</span>'
+          : '<span class="skip">(입력 없음)</span>') +
+      '</div>' +
+    '</div>'
+  )).join('');
+}
+
+/* ---------------- 점수 저장 ---------------- */
+function localScores(){
+  try {
+    const raw = localStorage.getItem(SCORES_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter((r) => r && typeof r.score === 'number') : [];
+  } catch(e){ return []; }
+}
+function sortScores(list){
+  return list.slice().sort((a, b) => {
+    if(b.score !== a.score) return b.score - a.score;
+    if((a.timeMs || 0) !== (b.timeMs || 0)) return (a.timeMs || 0) - (b.timeMs || 0);
+    return (a.at || 0) - (b.at || 0);
+  });
+}
+function writeLocalScores(list){
+  try {
+    const trimmed = sortScores(list).slice(0, MAX_LOCAL);
+    localStorage.setItem(SCORES_KEY, JSON.stringify(trimmed));
+  } catch(e){}
+}
+
+async function saveScore(){
+  const acc = Math.round(state.correct / TOTAL * 100);
+  const entry = {
+    id: state.myId,
+    nick: state.nick,
+    score: state.correct,
+    acc: acc,
+    timeMs: state.elapsedMs,
+    combo: state.bestCombo,
+    at: Date.now(),
+    live: false
+  };
+
+  const local = localScores();
+  local.push(entry);
+  writeLocalScores(local);
+
+  const box = $('savedBox');
+  const txt = $('savedText');
+  const spin = $('savedSpin');
+  box.className = 'saved';
+  spin.style.display = 'inline-block';
+  txt.textContent = '기록을 저장하는 중…';
+
+  if(isLive()){
+    try {
+      const res = await fetch(dbUrl() + '/scores.json', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          nick: entry.nick, score: entry.score, acc: entry.acc,
+          timeMs: entry.timeMs, combo: entry.combo, at: entry.at
+        })
+      });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      state.lastSavedRemote = true;
+      spin.style.display = 'none';
+      box.className = 'saved';
+      txt.textContent = '실시간 랭킹에 저장되었습니다 · ' + entry.nick + ' · ' + entry.score + '점';
+    } catch(e){
+      spin.style.display = 'none';
+      box.className = 'saved err';
+      txt.textContent = '서버 저장에 실패해 이 브라우저에만 기록했습니다. (로컬 랭킹)';
+    }
+  } else {
+    spin.style.display = 'none';
+    box.className = 'saved';
+    txt.textContent = '로컬 랭킹에 저장되었습니다 · ' + entry.nick + ' · ' + entry.score + '점';
+  }
+}
+
+/* ---------------- 랭킹 ---------------- */
+let pollId = null;
+function startPolling(){
+  stopPolling();
+  if(!isLive()) return;
+  pollId = setInterval(() => { if($('screen-rank').classList.contains('on')) loadRanks(true); }, 5000);
+}
+function stopPolling(){
+  if(pollId){ clearInterval(pollId); pollId = null; }
+}
+
+async function loadRanks(silent){
+  const listEl = $('rankList');
+  const srcBar = $('srcBar');
+  const srcText = $('srcBarText');
+
+  if(!silent) listEl.innerHTML = '<div class="empty">랭킹을 불러오는 중… <span class="spin"></span></div>';
+
+  let rows = [];
+  let live = false;
+  let notice = '';
+
+  if(isLive()){
+    try {
+      const res = await fetch(dbUrl() + '/scores.json', {cache:'no-store'});
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const entries = data && typeof data === 'object' ? Object.keys(data).map((k) => data[k]) : [];
+      rows = entries.filter((r) => r && typeof r.score === 'number').map((r, i) => ({
+        id: null, nick: r.nick || '익명', score: r.score, acc: r.acc,
+        timeMs: r.timeMs, combo: r.combo, at: r.at
+      }));
+      live = true;
+    } catch(e){
+      rows = localScores();
+      notice = '서버에 연결할 수 없어 로컬 랭킹을 표시합니다.';
+    }
+  } else {
+    rows = localScores();
+  }
+
+  const sorted = sortScores(rows);
+  const myId = state.myId || (function(){ try { return localStorage.getItem(MYID_KEY) || ''; } catch(e){ return ''; } })();
+
+  srcBar.className = 'srcbar' + (live ? ' live' : '');
+  srcText.textContent = live
+    ? '실시간 전체 랭킹 · Firebase Realtime Database 연결됨'
+    : '로컬 랭킹 (서버 연동 시 실시간 전체 랭킹)' + (notice ? ' · ' + notice : '');
+
+  if(sorted.length === 0){
+    listEl.innerHTML = '<div class="empty"><b>아직 기록이 없어요</b>첫 번째 기록의 주인공이 되어 보세요!</div>';
+    return;
+  }
+
+  const medals = ['🥇', '🥈', '🥉'];
+  listEl.innerHTML = sorted.slice(0, 50).map((r, i) => {
+    const rank = i + 1;
+    const top = rank <= 3 ? ' top' + rank : '';
+    const me = (myId && r.id === myId) ? ' me' : '';
+    const dateTxt = r.at ? new Date(r.at).toLocaleDateString('ko-KR', {month:'numeric', day:'numeric'}) : '';
+    const rankMark = rank <= 3 ? medals[rank - 1] : rank;
+    return '<div class="rrow' + top + me + '">' +
+      '<span class="rk">' + rankMark + '</span>' +
+      '<span class="who"><b>' + escapeHtml(r.nick || '익명') + '</b>' +
+        '<small>' + (dateTxt ? dateTxt + ' · ' : '') + '콤보 ' + (r.combo || 0) + '</small></span>' +
+      '<span class="val sc">' + r.score + '</span>' +
+      '<span class="val acc">' + (typeof r.acc === 'number' ? r.acc : Math.round(r.score / TOTAL * 100)) + '%</span>' +
+      '<span class="val tm">' + fmtTime(r.timeMs || 0) + '</span>' +
+    '</div>';
+  }).join('');
+}
+
+/* ---------------- 랭킹 소스 표시 ---------------- */
+function renderSourceBadges(){
+  const live = isLive();
+  const pill = $('startSrcPill');
+  pill.textContent = live ? 'LIVE' : 'LOCAL';
+  pill.className = 'pill' + (live ? ' live' : '');
+  $('startSrcText').textContent = live
+    ? '실시간 전체 랭킹 · Firebase 연결됨'
+    : '로컬 랭킹 (서버 연동 시 실시간 전체 랭킹)';
+  $('fbNote').style.display = live ? 'none' : 'block';
+}
+
+/* ---------------- 이벤트 바인딩 ---------------- */
+function bindEvents(){
+  $('startBtn').addEventListener('click', startGame);
+  $('nickInput').addEventListener('keydown', (e) => {
+    if(e.key === 'Enter'){ e.preventDefault(); startGame(); }
+  });
+  $('submitBtn').addEventListener('click', submitShort);
+  // Enter 처리는 아래 document 키다운 핸들러 한 곳에서만 처리합니다.
+  // (입력창과 document에 각각 걸면 Enter 한 번에 제출과 다음 문제 이동이 겹칩니다.)
+  $('nextBtn').addEventListener('click', nextQuestion);
+  $('againBtn').addEventListener('click', () => {
+    showScreen('start');
+    $('nickInput').value = state.nick === '익명의 도전자' ? '' : state.nick;
+  });
+  $('toRankBtn').addEventListener('click', () => showScreen('rank'));
+  $('refreshBtn').addEventListener('click', () => { loadRanks(false); toast('랭킹을 새로고침했습니다'); });
+
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const go = tab.dataset.go;
+      if(go === 'start'){
+        // 진행 중인 라운드가 있으면 기록을 잃지 않고 그 자리에서 이어서 풉니다.
+        if(state.timerId && state.round.length && state.round.length === TOTAL){
+          showScreen('quiz');
+          return;
+        }
+        showScreen('start');
+      } else {
+        showScreen(go);
+      }
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if(!$('screen-quiz').classList.contains('on')) return;
+    if(!state.round.length) return;
+    const q = state.round[state.idx];
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      if(state.answered) nextQuestion();
+      else if(q && !q.isMC) submitShort();
+      return;
+    }
+    if(q && q.isMC && !state.answered && /^[1-4]$/.test(e.key)){
+      const buttons = Array.from($('optWrap').querySelectorAll('.opt'));
+      const idx = parseInt(e.key, 10) - 1;
+      if(buttons[idx]){ e.preventDefault(); buttons[idx].click(); }
+    }
+  });
+}
+
+/* ---------------- 초기화 ---------------- */
+function init(){
+  try {
+    const savedNick = localStorage.getItem(NICK_KEY);
+    if(savedNick) $('nickInput').value = savedNick;
+  } catch(e){}
+  renderSourceBadges();
+  bindEvents();
+  loadRanks(true);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
